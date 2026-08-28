@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Module</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(rgba(8, 23, 38, 0.7), rgba(8, 23, 38, 0.82)), url('https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=2200&q=85') center / cover fixed;
+            color: white;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .container {
+            width: 94%;
+            margin: auto;
+            padding: 20px 0 40px;
+        }
+
+        .box {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 18px;
+            margin-bottom: 25px;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #38bdf8;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .location-button {
+            background: #22c55e;
+        }
+
+        #location-result:empty {
+            display: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        th {
+            background: rgba(56, 189, 248, 0.2);
+        }
+
+        .export-btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 10px 14px;
+            text-decoration: none;
+            color: white;
+            background: #16a34a;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="navbar">
+        <a href="/">Dashboard</a>
+        <a href="/traffic">Traffic Module</a>
+        <a href="/weather">Weather Module</a>
+        <a href="/route">Route Module</a>
+        <a href="/video">Video Detection</a>
+    </div>
+
+    <div class="container">
+        <div class="box">
+            <h2>Traffic Prediction Module</h2>
+            <form method="POST">
+                <input type="text" name="city" placeholder="Enter city name" required>
+                <button type="submit">Predict Traffic</button>
+            </form>
+            <button class="location-button" id="traffic-location-button" type="button">Use my current location</button>
+            <div id="location-result" class="box"></div>
+        </div>
+
+        {% if prediction_result %}
+        <div class="box">
+            <h2>Prediction Result</h2>
+            {% if result %}
+            <p><b>City:</b> {{ result.city }}</p>
+            <p><b>Temperature:</b> {{ result.temp }}</p>
+            <p><b>Weather:</b> {{ result.weather }}</p>
+            <p><b>Predicted Traffic:</b> {{ result.traffic }}</p>
+            <p><b>Traffic Level:</b> {{ result.level }}</p>
+            {% else %}
+            <p>No prediction yet.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="box">
+            <h2>Prediction History</h2>
+            <a class="export-btn" href="/export_history">Export CSV</a>
+            <br><br>
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>City</th>
+                    <th>Predicted</th>
+                    <th>Level</th>
+                    <th>Date</th>
+                </tr>
+                {% for row in history %}
+                <tr>
+                    <td>{{ row[0] }}</td>
+                    <td>{{ row[1] }}</td>
+                    <td>{{ row[2] }}</td>
+                    <td>{{ row[3] }}</td>
+                    <td>{{ row[4] }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+    <script>
+        const locationButton = document.getElementById('traffic-location-button');
+        const locationResult = document.getElementById('location-result');
+
+        locationButton.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                locationResult.innerText = 'Location is not supported by this browser.';
+                return;
+            }
+            locationButton.innerText = 'Getting current location...';
+            navigator.geolocation.getCurrentPosition(async (position) => {
+                try {
+                    const { latitude, longitude } = position.coords;
+                    const response = await fetch(`/location-data?lat=${latitude}&lon=${longitude}`);
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error);
+                    locationResult.innerHTML = `<h2>Current Location Traffic</h2><p><b>City:</b> ${data.weather.city}</p><p><b>Temperature:</b> ${data.weather.temp_c} °C</p><p><b>Weather:</b> ${data.weather.weather_main}</p><p><b>Predicted Traffic:</b> ${data.traffic}</p><p><b>Traffic Level:</b> ${data.level}</p>`;
+                    locationButton.innerText = 'Refresh current location';
+                } catch (error) {
+                    locationResult.innerText = error.message || 'Unable to load current location.';
+                    locationButton.innerText = 'Try current location again';
+                }
+            }, () => {
+                locationResult.innerText = 'Allow location in browser site settings, then try again.';
+                locationButton.innerText = 'Try current location again';
+            });
+        });
+    </script>
+</body>
+
+</html>

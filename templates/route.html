@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Plan Your Route</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(rgba(4, 18, 30, 0.72), rgba(4, 18, 30, 0.86)), url('https://images.unsplash.com/photo-1494783367193-149034c05e8f?auto=format&fit=crop&w=2200&q=85') center / cover fixed;
+            color: white;
+            text-align: center;
+            padding: 24px 14px 42px;
+        }
+
+        body>h1,
+        body>form,
+        body>.export-btn,
+        body>.box,
+        body>#map {
+            width: min(920px, 100%);
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        body>h1 {
+            font-family: Georgia, serif;
+            font-size: clamp(32px, 8vw, 56px);
+        }
+
+        input {
+            padding: 14px 15px;
+            margin: 5px 3px;
+            border-radius: 12px;
+            border: none;
+            width: 26%;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 14px 20px;
+            border-radius: 12px;
+            border: none;
+            background: #38bdf8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .flash-message {
+            width: min(920px, 100%);
+            margin: 14px auto;
+            padding: 13px 16px;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, .9);
+            color: white;
+            font-weight: bold;
+        }
+
+        .export-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: #22c55e;
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        #map {
+            height: 460px;
+            margin-top: 18px;
+            border-radius: 18px;
+            border: 3px solid rgba(255, 255, 255, .35);
+        }
+
+        .navigation-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .navigation-panel button {
+            width: 100%;
+        }
+
+        .navigation-panel button.stop {
+            background: #ef4444;
+            color: white;
+        }
+
+        .navigation-stat {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+
+        .navigation-stat strong {
+            display: block;
+            font-size: 20px;
+            margin-top: 4px;
+        }
+
+        #navigation-status {
+            grid-column: 1 / -1;
+            color: #bae6fd;
+        }
+
+        #next-instruction {
+            grid-column: 1 / -1;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 650px) {
+            .navigation-panel {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            #next-instruction,
+            #navigation-status {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .box {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            text-align: left;
+        }
+
+        .instruction-item {
+            margin: 8px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+        }
+
+        .legend span {
+            display: inline-block;
+            margin-right: 18px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 16px 10px 30px;
+            }
+
+            body>h1 {
+                margin: 8px 0 16px;
+            }
+
+            body>form {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+            }
+
+            input {
+                width: auto;
+                margin: 4px 0;
+            }
+
+            input[name="city"] {
+                grid-column: 1 / -1;
+            }
+
+            form br {
+                display: none;
+            }
+
+            form button {
+                grid-column: 1 / -1;
+                margin-top: 8px;
+            }
+
+            #map {
+                height: 360px;
+            }
+
+            .box {
+                padding: 16px;
+            }
+
+            table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Plan your route</h1>
+
+    <form method="POST">
+        <input type="text" name="source" placeholder="Source" list="source-suggestions" autocomplete="off" required>
+        <datalist id="source-suggestions"></datalist>
+        <input type="text" name="destination" placeholder="Destination" list="destination-suggestions"
+            autocomplete="off" required>
+        <datalist id="destination-suggestions"></datalist>
+        <input type="text" name="city" placeholder="City / Country (optional)" list="city-suggestions"
+            autocomplete="off">
+        <datalist id="city-suggestions"></datalist>
+        <br>
+        <button type="submit">Find Route</button>
+    </form>
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    {% for message in messages %}
+    <div class="flash-message">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <a class="export-btn" href="/export_route_history">Export Route CSV</a>
+
+    {% if route_result %}
+    <div class="box">
+        <h3>Source: {{ route_result.source }}</h3>
+        <h3>Destination: {{ route_result.destination }}</h3>
+        <h3>Distance: {{ route_result.distance }} km</h3>
+        <h3>Time: {{ route_result.time }} mins</h3>
+        <h3>Traffic Score: {{ route_result.traffic }}</h3>
+        <h3>Traffic Level: {{ route_result.level }}</h3>
+
+        <h3>Destination Weather</h3>
+        <p>Weather City: {{ route_result.weather_city }}</p>
+        <p>Temperature: {{ route_result.temp_c }} °C</p>
+        <p>Weather: {{ route_result.weather_main }}</p>
+        <p>Clouds: {{ route_result.clouds_all }}</p>
+        <p>Rain 1h: {{ route_result.rain_1h }}</p>
+
+        <h3>Prediction Explanation</h3>
+        <p>
+            Traffic score is calculated using weather-based machine learning prediction,
+            plus route distance and duration. Longer routes and longer travel time increase the score.
+        </p>
+
+        <div class="legend">
+            <span style="color:green;">■ Low</span>
+            <span style="color:orange;">■ Moderate</span>
+            <span style="color:red;">■ High</span>
+            <span style="color:darkred;">■ Very High</span>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="box navigation-panel">
+        <button id="start-navigation" type="button">Start live navigation</button>
+        <button id="stop-navigation" class="stop" type="button" disabled>Stop</button>
+        <label class="navigation-stat"><input id="voice-navigation" type="checkbox" checked> Voice instructions</label>
+        <div class="navigation-stat">Remaining<strong id="remaining-distance">--</strong></div>
+        <div class="navigation-stat">ETA<strong id="remaining-time">--</strong></div>
+        <div class="navigation-stat">Status<strong id="navigation-status">Ready</strong></div>
+        <div id="next-instruction">Start navigation to receive live instructions.</div>
+    </div>
+
+    <div class="box">
+        <h2>Route Instructions</h2>
+        {% if route_result.instructions %}
+        {% for item in route_result.instructions %}
+        <div class="instruction-item">
+            {{ loop.index }}. {{ item }}
+        </div>
+        {% endfor %}
+        {% else %}
+        <p>No route instructions available</p>
+        {% endif %}
+    </div>
+
+    <script type="application/json" id="route-instructions">{{ route_result.instructions | tojson }}</script>
+    <script>
+        const lat1 = parseFloat("{{ route_result.lat1 }}");
+        const lon1 = parseFloat("{{ route_result.lon1 }}");
+        const lat2 = parseFloat("{{ route_result.lat2 }}");
+        const lon2 = parseFloat("{{ route_result.lon2 }}");
+        const routeColor = "{{ route_result.route_color }}";
+        const geometry = JSON.parse('{{ route_result.geometry | tojson | safe }}');
+        const instructions = JSON.parse(document.getElementById('route-instructions').textContent);
+        const map = L.map('map').setView([lat1, lon1], 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+        L.marker([lat1, lon1]).addTo(map).bindPopup('Source');
+        L.marker([lat2, lon2]).addTo(map).bindPopup('Destination');
+        const coords = geometry.map(c => [c[1], c[0]]);
+        const line = L.polyline(coords, { color: routeColor, weight: 6 }).addTo(map);
+        map.fitBounds(line.getBounds());
+
+        const status = document.getElementById('navigation-status');
+        const nextInstruction = document.getElementById('next-instruction');
+        const distanceEl = document.getElementById('remaining-distance');
+        const timeEl = document.getElementById('remaining-time');
+        const startButton = document.getElementById('start-navigation');
+        const stopButton = document.getElementById('stop-navigation');
+        let watchId = null;
+        let userMarker = null;
+        let lastInstruction = -1;
+
+        function distanceKm(a, b) {
+            const radians = value => value * Math.PI / 180;
+            const dLat = radians(b[0] - a[0]);
+            const dLon = radians(b[1] - a[1]);
+            const x = Math.sin(dLat / 2) ** 2 + Math.cos(radians(a[0])) * Math.cos(radians(b[0])) * Math.sin(dLon / 2) ** 2;
+            return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+        }
+
+        function updateNavigation(position) {
+            const current = [position.coords.latitude, position.coords.longitude];
+            if (!userMarker) userMarker = L.circleMarker(current, { radius: 9, color: '#fff', weight: 3, fillColor: '#1683d8', fillOpacity: 1 }).addTo(map).bindPopup('Your live location');
+            else userMarker.setLatLng(current);
+            map.setView(current, Math.max(map.getZoom(), 15), { animate: true });
+
+            let nearestIndex = 0;
+            let nearestDistance = Infinity;
+            coords.forEach((point, index) => {
+                const distance = distanceKm(current, point);
+                if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = index; }
+            });
+            let remaining = 0;
+            for (let index = nearestIndex; index < coords.length - 1; index++) remaining += distanceKm(coords[index], coords[index + 1]);
+            distanceEl.textContent = `${remaining.toFixed(1)} km`;
+            timeEl.textContent = `${Math.max(1, Math.round(remaining / 0.5))} min`;
+            status.textContent = nearestDistance > 0.25 ? 'Off route' : 'On route';
+            status.style.color = nearestDistance > 0.25 ? '#fca5a5' : '#86efac';
+
+            const instructionIndex = Math.min(instructions.length - 1, Math.floor(nearestIndex / coords.length * instructions.length));
+            if (instructionIndex >= 0) {
+                nextInstruction.textContent = instructions[instructionIndex] || 'Continue along the highlighted route.';
+                if (instructionIndex !== lastInstruction && document.getElementById('voice-navigation').checked && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(instructions[instructionIndex]));
+                    lastInstruction = instructionIndex;
+                }
+            }
+            if (remaining < 0.05) { status.textContent = 'Arrived'; stopNavigation(); }
+        }
+
+        function stopNavigation() {
+            if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            if (status.textContent !== 'Arrived') status.textContent = 'Paused';
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        startButton.addEventListener('click', () => {
+            if (!navigator.geolocation) { status.textContent = 'GPS is not supported by this browser'; return; }
+            status.textContent = 'Requesting GPS permission...';
+            watchId = navigator.geolocation.watchPosition(updateNavigation, () => { status.textContent = 'Allow location access to start live navigation'; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+            startButton.disabled = true;
+            stopButton.disabled = false;
+        });
+        stopButton.addEventListener('click', stopNavigation);
+    </script>
+    {% endif %}
+
+    <div class="box">
+        <h2>Route History</h2>
+        {% if route_history %}
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Weather City</th>
+                <th>Temp</th>
+                <th>Weather</th>
+                <th>Distance</th>
+                <th>Time</th>
+                <th>Traffic</th>
+                <th>Level</th>
+                <th>Date</th>
+            </tr>
+            {% for row in route_history %}
+            <tr>
+                <td>{{ row[0] }}</td>
+                <td>{{ row[1] }}</td>
+                <td>{{ row[2] }}</td>
+                <td>{{ row[3] }}</td>
+                <td>{{ row[4] }}</td>
+                <td>{{ row[5] }}</td>
+                <td>{{ row[6] }}</td>
+                <td>{{ row[7] }}</td>
+                <td>{{ row[8] }}</td>
+                <td>{{ row[9] }}</td>
+                <td>{{ row[10] }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>No route history available</p>
+        {% endif %}
+    </div>
+
+</body>
+
+<script>
+    document.querySelectorAll('input[list]').forEach(input => {
+        const list = document.getElementById(input.getAttribute('list'));
+        let timer;
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            const query = input.value.trim();
+            if (query.length < 2) { list.replaceChildren(); return; }
+            timer = setTimeout(async () => {
+                try {
+                    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&q=${encodeURIComponent(query)}`);
+                    const places = await response.json();
+                    list.replaceChildren(...places.filter(place => {
+                        const searchText = query.toLowerCase();
+                        return (place.name || '').toLowerCase().startsWith(searchText) || (place.display_name || '').toLowerCase().startsWith(searchText);
+                    }).map(place => {
+                        const option = document.createElement('option');
+                        option.value = place.display_name;
+                        return option;
+                    }));
+                } catch (error) { console.warn('Location suggestions unavailable', error); }
+            }, 300);
+        });
+    });
+</script>
+
+</html>

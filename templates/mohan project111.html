@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Traffic Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif
+        }
+
+        :root {
+            --low: #22c55e;
+            --moderate: #facc15;
+            --high: #fb923c;
+            --veryhigh: #ef4444;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+        }
+
+        /* 🌟 CLEAN MODERN LIGHT THEME */
+        body {
+            background: linear-gradient(135deg, #e0f2fe, #f8fafc);
+            color: var(--text);
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 40px;
+            background: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 600;
+            color: #0ea5e9;
+        }
+
+        .nav-links a {
+            margin-left: 18px;
+            text-decoration: none;
+            color: #334155;
+            padding: 8px 14px;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover {
+            background: #0ea5e9;
+            color: white;
+        }
+
+        .container {
+            width: 95%;
+            margin: auto;
+            padding: 30px 0
+        }
+
+        .title {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 25px;
+            color: #0ea5e9;
+        }
+
+        /* Traffic Light */
+        .traffic-light {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px
+        }
+
+        .light {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            opacity: 0.3
+        }
+
+        .active {
+            opacity: 1;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3)
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 22px;
+            border-radius: 18px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            transition: 0.3s;
+            border-top: 5px solid transparent;
+        }
+
+        .card:nth-child(1) {
+            border-color: var(--low)
+        }
+
+        .card:nth-child(2) {
+            border-color: var(--moderate)
+        }
+
+        .card:nth-child(3) {
+            border-color: var(--high)
+        }
+
+        .card:nth-child(4) {
+            border-color: var(--veryhigh)
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .big {
+            font-size: 26px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 8px;
+            color: white;
+        }
+
+        .section {
+            margin-top: 40px
+        }
+
+        .chart-box {
+            background: white;
+            padding: 20px;
+            border-radius: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .progress-box {
+            margin-top: 20px
+        }
+
+        .bar {
+            height: 8px;
+            border-radius: 10px;
+            margin: 10px 0;
+            background: #e2e8f0
+        }
+
+        .fill {
+            height: 100%;
+            border-radius: 10px
+        }
+
+        .table-wrap {
+            overflow-x: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center
+        }
+
+        th {
+            background: #0ea5e9;
+            color: white
+        }
+
+        tr:nth-child(even) {
+            background: #f1f5f9
+        }
+
+        .footer {
+            text-align: center;
+            padding: 15px;
+            margin-top: 40px;
+            color: #64748b
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="navbar">
+        <div class="logo">🚦 Smart Traffic AI</div>
+        <div class="nav-links">
+            <a href="#">Dashboard</a>
+            <a href="#">Traffic</a>
+            <a href="#">Weather</a>
+            <a href="#">Route</a>
+            <a href="#">Video</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div class="title">AI Traffic Intelligence System</div>
+
+        <div class="traffic-light">
+            <div class="light" id="lowLight" style="background:var(--low)"></div>
+            <div class="light" id="modLight" style="background:var(--moderate)"></div>
+            <div class="light" id="highLight" style="background:var(--high)"></div>
+            <div class="light" id="vhighLight" style="background:var(--veryhigh)"></div>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Total Predictions</h3>
+                <div class="big" id="total"></div>
+            </div>
+            <div class="card">
+                <h3>Average Traffic</h3>
+                <div class="big" id="avg"></div>
+                <div id="badge"></div>
+            </div>
+            <div class="card">
+                <h3>Model MAE</h3>
+                <div class="big" id="mae"></div>
+            </div>
+            <div class="card">
+                <h3>Dataset Rows</h3>
+                <div class="big" id="rows"></div>
+            </div>
+            <div class="card">
+                <h3>Weather</h3>
+                <div id="weather"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Traffic Analytics</h2>
+            <div class="chart-box"><canvas id="trafficChart"></canvas></div>
+
+            <div class="progress-box">
+                <div>Low<div class="bar">
+                        <div class="fill" id="lowBar"></div>
+                    </div>
+                </div>
+                <div>Moderate<div class="bar">
+                        <div class="fill" id="modBar"></div>
+                    </div>
+                </div>
+                <div>High<div class="bar">
+                        <div class="fill" id="highBar"></div>
+                    </div>
+                </div>
+                <div>Very High<div class="bar">
+                        <div class="fill" id="vhighBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Dataset Preview</h2>
+            <div class="table-wrap">
+                <table id="dataTable"></table>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">© 2026 Smart Traffic AI</div>
+
+    <script>
+        (function () {
+            const data = window.__DATA__ || {
+                total_predictions: 120,
+                avg_traffic: "High",
+                model_mae: 2.3,
+                dataset_rows: 5000,
+                latest_weather: { city: "Ahmedabad", temp_c: 34, weather_main: "Clear" },
+                chart_values: [10, 25, 40, 15],
+                sample_data: [{ Time: "10AM", Traffic: "Low" }, { Time: "1PM", Traffic: "High" }]
+            };
+
+            const totalEl = document.getElementById('total');
+            const avgEl = document.getElementById('avg');
+            const maeEl = document.getElementById('mae');
+            const rowsEl = document.getElementById('rows');
+            const badgeEl = document.getElementById('badge');
+            const weatherEl = document.getElementById('weather');
+            const dataTableEl = document.getElementById('dataTable');
+            const lowLight = document.getElementById('lowLight');
+            const modLight = document.getElementById('modLight');
+            const highLight = document.getElementById('highLight');
+            const vhighLight = document.getElementById('vhighLight');
+            const lowBar = document.getElementById('lowBar');
+            const modBar = document.getElementById('modBar');
+            const highBar = document.getElementById('highBar');
+            const vhighBar = document.getElementById('vhighBar');
+            const trafficCanvas = document.getElementById('trafficChart');
+
+            if (totalEl) totalEl.innerText = data.total_predictions;
+            if (avgEl) avgEl.innerText = data.avg_traffic;
+            if (maeEl) maeEl.innerText = data.model_mae;
+            if (rowsEl) rowsEl.innerText = data.dataset_rows;
+
+            const map = { Low: 'low', Moderate: 'moderate', High: 'high', 'Very High': 'veryhigh' };
+            const cssVar = map[data.avg_traffic] ? `--${map[data.avg_traffic]}` : null;
+            const color = cssVar ? getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim() : '';
+
+            if (badgeEl) badgeEl.innerHTML = `<span class='badge' style='background:${color}'>${data.avg_traffic}</span>`;
+
+            if (lowLight && data.avg_traffic === 'Low') lowLight.classList.add('active');
+            if (modLight && data.avg_traffic === 'Moderate') modLight.classList.add('active');
+            if (highLight && data.avg_traffic === 'High') highLight.classList.add('active');
+            if (vhighLight && data.avg_traffic === 'Very High') vhighLight.classList.add('active');
+
+            const w = data.latest_weather || {};
+            if (weatherEl) weatherEl.innerHTML = w.city ? `${w.city}<br>${w.temp_c}°C<br>${w.weather_main}` : 'No data';
+
+            if (Array.isArray(data.sample_data) && data.sample_data.length && dataTableEl) {
+                let h = '<tr>';
+                Object.keys(data.sample_data[0]).forEach(k => h += `<th>${k}</th>`);
+                h += '</tr>';
+                const r = data.sample_data.map(x => '<tr>' + Object.values(x).map(v => `<td>${v}</td>`).join('') + '</tr>').join('');
+                dataTableEl.innerHTML = h + r;
+            }
+
+            const chartValues = Array.isArray(data.chart_values) ? data.chart_values : [0, 0, 0, 0];
+            const totalSum = chartValues.reduce((a, b) => a + b, 0) || 1;
+            const bars = [lowBar, modBar, highBar, vhighBar];
+            const colors = ['#22c55e', '#facc15', '#fb923c', '#ef4444'];
+            bars.forEach((el, i) => {
+                if (el) {
+                    el.style.width = (chartValues[i] / totalSum * 100) + '%';
+                    el.style.background = colors[i];
+                }
+            });
+
+            if (trafficCanvas && typeof Chart !== 'undefined') {
+                const ctx = trafficCanvas.getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: { labels: ['Low', 'Moderate', 'High', 'Very High'], datasets: [{ data: chartValues, backgroundColor: colors, borderRadius: 10 }] },
+                    options: { maintainAspectRatio: false }
+                });
+            }
+        })();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+traffic_app.db
+history_export.csv
+route_history_export.csv
+111.zip
+traffic_model.pkl
+runs/
+static/uploads/
+static/outputs/
+dataset/train/images/
+dataset/val/images/
+.env
